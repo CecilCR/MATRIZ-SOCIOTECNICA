@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="es" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matriz de Optimización Sociotécnica</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --indigo: #4f46e5;
+      --purple: #7c3aed;
+      --green: #059669;
+      --amber: #d97706;
+      --red: #dc2626;
+      --orange: #ea580c;
+    }
+
+    html, body { height: 100%; margin: 0; }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: linear-gradient(135deg, #f0f4ff 0%, #f5f0ff 50%, #eef4ff 100%);
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, .label-font {
+      font-family: 'Syne', sans-serif;
+    }
+
+    /* ── Sliders ── */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      outline: none;
+      background: linear-gradient(to right, #e0e7ff, #c7d2fe);
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--indigo);
+      border: 3px solid white;
+      box-shadow: 0 2px 8px rgba(79,70,229,0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      box-shadow: 0 4px 14px rgba(79,70,229,0.55);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--indigo);
+      border: 3px solid white;
+      box-shadow: 0 2px 8px rgba(79,70,229,0.45);
+      cursor: pointer;
+    }
+
+    /* ── Matriz ── */
+    .matrix-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      min-height: 280px;
+    }
+
+    /* ── Marcador: FIX #2 — clamp para no salir de bordes ── */
+    #marker {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      transform: translate(-50%, -50%);
+      /* El clamp se aplica via JS, pero limitamos visualmente */
+      transition: left 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+                  top  0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 10;
+    }
+
+    .marker-dot {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, var(--indigo), var(--purple));
+      border-radius: 50%;
+      border: 3px solid white;
+      box-shadow: 0 3px 12px rgba(79,70,229,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .marker-dot::after {
+      content: '';
+      width: 8px;
+      height: 8px;
+      background: white;
+      border-radius: 50%;
+    }
+
+    /* FIX #3 — pulse-ring sin translate, solo scale desde el centro del padre */
+    .pulse-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid var(--indigo);
+      animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+      z-index: 1;
+    }
+
+    @keyframes pulse-ring {
+      0%   { transform: scale(1);   opacity: 1;   }
+      50%  { transform: scale(1.7); opacity: 0.3; }
+      100% { transform: scale(1);   opacity: 1;   }
+    }
+
+    /* ── Cuadrantes: fondo con alpha, texto siempre al 100% ── */
+    .quadrant-cell {
+      transition: background-color 0.4s ease;
+    }
+    #q-viable  { background-color: rgba(251, 191,  36, 0.22); }
+    #q-optimal { background-color: rgba( 34, 197,  94, 0.22); }
+    #q-blocked { background-color: rgba(239,  68,  68, 0.22); }
+    #q-risk    { background-color: rgba(249, 115,  22, 0.22); }
+
+    #q-viable.active  { background-color: rgba(251, 191,  36, 0.48); }
+    #q-optimal.active { background-color: rgba( 34, 197,  94, 0.48); }
+    #q-blocked.active { background-color: rgba(239,  68,  68, 0.48); }
+    #q-risk.active    { background-color: rgba(249, 115,  22, 0.48); }
+
+    /* ── Feedback card ── */
+    .feedback-card {
+      animation: slideUp 0.35s ease-out both;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Badge de recomendación ── */
+    .rec-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    /* ── Ejes labels ── */
+    .axis-label-x {
+      position: absolute;
+      bottom: -26px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+      font-family: 'Syne', sans-serif;
+    }
+    .axis-label-y {
+      position: absolute;
+      left: -32px;
+      top: 50%;
+      transform: translateY(-50%) rotate(-90deg);
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+      font-family: 'Syne', sans-serif;
+    }
+
+    /* ── Scrollbar discreta ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen p-4 md:p-8 overflow-auto">
+    <div class="max-w-5xl mx-auto">
+
+      <!-- Header -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center gap-3 mb-2">
+          <div class="w-12 h-12 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+            <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+          </div>
+          <h1 class="text-2xl md:text-3xl font-bold text-slate-800 label-font">⚖️ Simulador de Trade-Offs</h1>
+        </div>
+        <p class="text-slate-500 max-w-2xl mx-auto text-sm">Evalúe el impacto de su propuesta en ambos subsistemas organizacionales.</p>
+      </div>
+
+      <!-- Main card -->
+      <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+        <div class="grid lg:grid-cols-2 gap-0">
+
+          <!-- Panel de controles -->
+          <div class="p-6 md:p-8 bg-gradient-to-b from-slate-50 to-white border-b lg:border-b-0 lg:border-r border-slate-200">
+            <h2 class="text-base font-semibold text-slate-800 mb-6 flex items-center gap-2 label-font">
+              <svg class="w-5 h-5 text-indigo-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+              </svg>
+              Parámetros de Evaluación
+            </h2>
+
+            <!-- Slider Técnico -->
+            <div class="mb-8">
+              <div class="flex justify-between items-center mb-3">
+                <label class="text-sm font-semibold text-slate-700">Viabilidad Técnica</label>
+                <span id="tech-value" class="text-xl font-bold text-indigo-600 tabular-nums w-12 text-right">50</span>
+              </div>
+              <input type="range" id="tech-slider" min="0" max="100" value="50">
+              <div class="flex justify-between text-xs text-slate-400 mt-1">
+                <span>Baja (0)</span><span>Alta (100)</span>
+              </div>
+            </div>
+
+            <!-- Slider Social -->
+            <div class="mb-8">
+              <div class="flex justify-between items-center mb-3">
+                <label class="text-sm font-semibold text-slate-700">Aceptación Social</label>
+                <span id="social-value" class="text-xl font-bold text-purple-600 tabular-nums w-12 text-right">50</span>
+              </div>
+              <input type="range" id="social-slider" min="0" max="100" value="50">
+              <div class="flex justify-between text-xs text-slate-400 mt-1">
+                <span>Baja (0)</span><span>Alta (100)</span>
+              </div>
+            </div>
+
+            <!-- Estado actual -->
+            <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 border border-indigo-200">
+              <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 label-font">Estado Actual</h3>
+              <div id="status-container">
+                <div class="flex items-center gap-2">
+                  <div class="w-3 h-3 rounded-full bg-yellow-400 flex-shrink-0"></div>
+                  <span id="status-text" class="text-sm text-slate-700">Evaluación en progreso</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Reset -->
+            <button id="reset-btn"
+              class="w-full mt-5 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-600 font-semibold rounded-xl transition-colors text-sm label-font">
+              ↺ Reiniciar valores
+            </button>
+          </div>
+
+          <!-- Matriz visual -->
+          <div class="p-6 md:p-8 flex flex-col justify-center">
+            <h2 class="text-base font-semibold text-slate-800 mb-6 flex items-center gap-2 label-font">
+              <svg class="w-5 h-5 text-purple-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+              </svg>
+              Matriz de Trade-Offs
+            </h2>
+
+            <!-- Contenedor de la matriz con espacio para etiquetas de eje -->
+            <div class="pl-8 pb-8">
+              <div class="matrix-wrap rounded-xl border-2 border-slate-400 overflow-hidden bg-white shadow-md relative">
+
+                <!-- Cuadrantes de fondo (HTML visual correcto):
+                     Fila superior: izq = Bajo Tech, Alto Social (FRUSTRACIÓN)
+                                    der = Alto Tech, Alto Social (EQUILIBRIO)
+                     Fila inferior: izq = Bajo Tech, Bajo Social (PARÁLISIS)
+                                    der = Alto Tech, Bajo Social (RIESGO)
+                -->
+                <div class="absolute inset-0 grid grid-cols-2 grid-rows-2 pointer-events-none">
+                  <!-- Arriba izq: FRUSTRACIÓN OPERATIVA (viable) -->
+                  <div id="q-viable" class="quadrant-cell flex flex-col items-center justify-center text-center p-2">
+                    <span class="text-xl">⚡</span>
+                    <span class="text-xs font-bold text-amber-800 leading-tight mt-1">FRUSTRACIÓN<br>OPERATIVA</span>
+                    <span class="text-xs text-amber-700 mt-0.5">Motivación sin herramientas</span>
+                  </div>
+                  <!-- Arriba der: EQUILIBRIO SOSTENIBLE (optimal) -->
+                  <div id="q-optimal" class="quadrant-cell flex flex-col items-center justify-center text-center p-2">
+                    <span class="text-xl">🌟</span>
+                    <span class="text-xs font-bold text-green-800 leading-tight mt-1">EQUILIBRIO<br>SOSTENIBLE</span>
+                    <span class="text-xs text-green-700 mt-0.5">Eficiencia y bienestar</span>
+                  </div>
+                  <!-- Abajo izq: PARÁLISIS ORGANIZACIONAL (blocked) -->
+                  <div id="q-blocked" class="quadrant-cell flex flex-col items-center justify-center text-center p-2">
+                    <span class="text-xl">💀</span>
+                    <span class="text-xs font-bold text-red-800 leading-tight mt-1">PARÁLISIS<br>ORGANIZACIONAL</span>
+                    <span class="text-xs text-red-700 mt-0.5">Ineficiencia y desenganche</span>
+                  </div>
+                  <!-- Abajo der: RIESGO DE RUPTURA (risk) -->
+                  <div id="q-risk" class="quadrant-cell flex flex-col items-center justify-center text-center p-2">
+                    <span class="text-xl">⚠️</span>
+                    <span class="text-xs font-bold text-orange-800 leading-tight mt-1">RIESGO<br>DE RUPTURA</span>
+                    <span class="text-xs text-orange-700 mt-0.5">Alta eficiencia, bajo bienestar</span>
+                  </div>
+                </div>
+
+                <!-- Líneas de eje -->
+                <div class="absolute inset-0 pointer-events-none">
+                  <div class="absolute left-0 top-0 bottom-0 w-0.5 bg-slate-400"></div>
+                  <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-400"></div>
+                  <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate-400"></div>
+                  <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-400"></div>
+                </div>
+
+                <!-- Marcador (FIX #2 y #3) -->
+                <div id="marker">
+                  <div class="marker-dot">
+                    <div class="pulse-ring"></div>
+                  </div>
+                </div>
+
+                <!-- Etiquetas de ejes -->
+                <span class="axis-label-x">Viabilidad Técnica →</span>
+                <span class="axis-label-y">Aceptación Social →</span>
+              </div>
+            </div>
+
+            <!-- Leyenda corregida (FIX #8: colores alineados con cuadrantes reales) -->
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-green-500 flex-shrink-0"></div>
+                <span class="text-xs text-slate-600">Equilibrio sostenible</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-amber-500 flex-shrink-0"></div>
+                <span class="text-xs text-slate-600">Frustración operativa</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-orange-500 flex-shrink-0"></div>
+                <span class="text-xs text-slate-600">Riesgo de ruptura</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-red-600 flex-shrink-0"></div>
+                <span class="text-xs text-slate-600">Parálisis organizacional</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feedback card -->
+      <div id="feedback-container" class="mt-8"></div>
+
+    </div>
+  </div>
+
+  <script>
+    // ─────────────────────────────────────────────
+    // FIX #4 — UNA sola fuente de verdad para el estado inicial
+    // ─────────────────────────────────────────────
+    const INITIAL_STATE = { technical_viability: 50, social_acceptance: 50 };
+
+    let config = { ...INITIAL_STATE };
+
+    // ─────────────────────────────────────────────
+    // Datos de cuadrantes
+    // ─────────────────────────────────────────────
+    const quadrantInfo = {
+      optimal: {
+        label: 'EQUILIBRIO SOSTENIBLE',
+        quadrantId: 'q-optimal',
+        icon: '🌟',
+        positioning: 'Tech > 50 | Social > 50',
+        analysis: 'EQUILIBRIO SOSTENIBLE — Los subsistemas técnico y social se refuerzan mutuamente',
+        reason: 'Por qué este estado es valioso:',
+        rationale: [
+          'La tecnología amplifica la capacidad humana en lugar de sustituirla',
+          'Los equipos comprometidos sostienen la calidad sin depender de esfuerzos extraordinarios',
+          'Se genera un ciclo virtuoso: eficiencia → confianza → innovación → mayor eficiencia'
+        ],
+        symptoms: [
+          'Entregas consistentes — la productividad no depende de crisis ni de personas clave',
+          'Retención de talento — las personas eligen quedarse y desarrollar su carrera aquí',
+          'Mejora continua — los equipos proponen cambios porque confían en que serán escuchados',
+          'Adaptabilidad — la organización absorbe cambios sin desestabilizarse',
+          'Reputación como empleador — la organización atrae talento por recomendación genuina'
+        ],
+        recommendations: [
+          { badge: '🛡️', text: 'Sostener el equilibrio activamente — cualquier mejora técnica debe evaluarse por su impacto social' },
+          { badge: '📊', text: 'Implementar alertas tempranas — monitorear señales de desgaste antes de que escalen' },
+          { badge: '🔄', text: 'Entender que el equilibrio no se alcanza, se gestiona — requiere revisión periódica' },
+          { badge: '📋', text: 'Documentar y transferir las prácticas que funcionan hacia otras áreas de la organización' }
+        ],
+        colorScheme: {
+          bg: 'from-green-50 to-emerald-50',
+          border: 'border-green-300',
+          text: 'text-green-700',
+          badge: 'bg-green-100 text-green-700',
+          dot: '#22c55e'
+        }
+      },
+      viable: {
+        label: 'FRUSTRACIÓN OPERATIVA',
+        quadrantId: 'q-viable',
+        icon: '⚡',
+        positioning: 'Tech ≤ 50 | Social > 50',
+        analysis: 'FRUSTRACIÓN OPERATIVA — El capital humano existe, pero la infraestructura lo bloquea',
+        reason: 'Por qué este estado genera desgaste progresivo:',
+        rationale: [
+          'Los procesos deficientes consumen tiempo y energía que deberían destinarse a crear valor',
+          'Las personas quieren contribuir, pero los sistemas les imponen obstáculos constantes',
+          'La brecha entre esfuerzo invertido y resultados obtenidos erosiona la motivación con el tiempo'
+        ],
+        symptoms: [
+          'Sobresfuerzo normalizado — los equipos compensan con horas extra lo que la tecnología no resuelve',
+          'Trabajo manual evitable — tareas repetitivas que podrían automatizarse consumen la jornada',
+          'Desgaste silencioso — el equipo aparenta estar bien, pero acumula agotamiento',
+          'Costos operativos elevados — la organización paga más por menos productividad real',
+          'Fuga de talento — los mejores profesionales migran hacia equipos mejor equipados'
+        ],
+        recommendations: [
+          { badge: '⚙️', text: 'Priorizar la inversión tecnológica — identificar y eliminar los procesos que más frenan al equipo' },
+          { badge: '📋', text: 'Auditar pérdidas operativas — mapear dónde se pierden horas y recursos con mayor impacto' },
+          { badge: '💡', text: 'Replantear el argumento presupuestario — la tecnología adecuada es una inversión en bienestar, no un gasto' },
+          { badge: '🤝', text: 'Involucrar a los equipos en el rediseño — quienes usan los sistemas saben mejor qué necesitan' }
+        ],
+        colorScheme: {
+          bg: 'from-amber-50 to-orange-50',
+          border: 'border-amber-300',
+          text: 'text-amber-700',
+          badge: 'bg-amber-100 text-amber-700',
+          dot: '#f59e0b'
+        }
+      },
+      risk: {
+        label: 'RIESGO DE RUPTURA',
+        quadrantId: 'q-risk',
+        icon: '⚠️',
+        positioning: 'Tech > 50 | Social ≤ 50',
+        analysis: 'RIESGO DE RUPTURA — La eficiencia operativa se sostiene a expensas de las personas',
+        reason: 'Por qué este estado es insostenible:',
+        rationale: [
+          'Los sistemas exigen alto rendimiento de forma continua, sin margen para la recuperación',
+          'La presión sostenida agota a los equipos aunque los indicadores operativos se vean bien',
+          'Los resultados de corto plazo se financian con el bienestar de largo plazo de las personas'
+        ],
+        symptoms: [
+          'Burnout en curso — equipos funcionando de manera crónica por encima de su capacidad sostenible',
+          'Rotación de talento clave — las personas mejor preparadas se van primero, y sin previo aviso',
+          'Concentración de riesgo — el conocimiento crítico recae en pocas personas que no pueden ausentarse',
+          'Fragilidad sistémica — la eficiencia depende del esfuerzo humano extremo, no del diseño del proceso',
+          'Deterioro reputacional — la organización pierde atractivo como empleador'
+        ],
+        recommendations: [
+          { badge: '🚨', text: 'Actuar con urgencia — este estado produce daño real aunque los resultados aún se vean bien' },
+          { badge: '🔋', text: 'Garantizar recuperación efectiva — períodos de descanso reales, no solo nominales' },
+          { badge: '⚖️', text: 'Rediseñar las cargas de trabajo — separar lo que la tecnología debe hacer de lo que las personas deben hacer' },
+          { badge: '🗣️', text: 'Abrir canales de escucha genuina — los equipos ya saben qué no funciona; hace falta preguntarles' }
+        ],
+        colorScheme: {
+          bg: 'from-red-50 to-rose-50',
+          border: 'border-red-300',
+          text: 'text-red-700',
+          badge: 'bg-red-100 text-red-700',
+          dot: '#ef4444'
+        }
+      },
+      blocked: {
+        label: 'PARÁLISIS ORGANIZACIONAL',
+        quadrantId: 'q-blocked',
+        icon: '💀',
+        positioning: 'Tech ≤ 50 | Social ≤ 50',
+        analysis: 'PARÁLISIS ORGANIZACIONAL — Falla simultánea del subsistema técnico y del humano',
+        reason: 'Por qué este estado es crítico:',
+        rationale: [
+          'Los sistemas obsoletos impiden ejecutar las tareas básicas del trabajo cotidiano',
+          'El clima deteriorado ha desvinculado emocionalmente a las personas de la organización',
+          'Se ha instalado una espiral descendente: nada funciona → nadie se compromete → todo empeora'
+        ],
+        symptoms: [
+          'Inoperancia generalizada — ni los sistemas responden ni las personas se comprometen',
+          'Calidad y plazos comprometidos — las entregas fallan de forma recurrente y predecible',
+          'Cinismo institucionalizado — las personas no creen que los cambios sean posibles ni reales',
+          'Salida silenciosa — el talento abandona la organización sin conflicto y sin señales previas visibles',
+          'Riesgo de viabilidad — la organización pierde competitividad de forma acelerada'
+        ],
+        recommendations: [
+          { badge: '🔴', text: 'Reconocer que es una crisis — los ajustes parciales no son suficientes; se necesita transformación estructural' },
+          { badge: '⚡', text: 'Generar victorias tempranas visibles — cambios concretos y verificables en los primeros 30 días para romper el cinismo' },
+          { badge: '🏗️', text: 'Modernizar la infraestructura tecnológica — sin herramientas funcionales, ningún esfuerzo humano alcanza' },
+          { badge: '📢', text: 'Comunicar con transparencia radical — un plan claro, con responsables, plazos y métricas de avance públicas' }
+        ],
+        colorScheme: {
+          bg: 'from-orange-50 to-red-50',
+          border: 'border-orange-300',
+          text: 'text-orange-700',
+          badge: 'bg-orange-100 text-orange-700',
+          dot: '#f97316'
+        }
+      }
+    };
+
+    // ─────────────────────────────────────────────
+    // Lógica de cuadrante
+    // Layout visual:
+    //   Arriba-izq: Bajo Tech, Alto Social → viable (FRUSTRACIÓN)
+    //   Arriba-der: Alto Tech, Alto Social → optimal (EQUILIBRIO)
+    //   Abajo-izq:  Bajo Tech, Bajo Social → blocked (PARÁLISIS)
+    //   Abajo-der:  Alto Tech, Bajo Social → risk    (RIESGO)
+    // ─────────────────────────────────────────────
+    function getQuadrant(tech, social) {
+      const techHigh   = tech   > 50;
+      const socialHigh = social > 50;
+      if (socialHigh && !techHigh) return 'viable';
+      if (socialHigh &&  techHigh) return 'optimal';
+      if (!socialHigh && !techHigh) return 'blocked';
+      return 'risk'; // !socialHigh && techHigh
+    }
+
+    // ─────────────────────────────────────────────
+    // FIX #2 — Posición del marcador con clamp para no salir de bordes
+    // ─────────────────────────────────────────────
+    function updateMarker(tech, social) {
+      const marker = document.getElementById('marker');
+      // Clampeamos entre 4% y 96% para que el marcador nunca quede cortado
+      const xPercent = Math.min(Math.max(tech, 4), 96);
+      const yPercent = Math.min(Math.max(100 - social, 4), 96);
+      marker.style.left = xPercent + '%';
+      marker.style.top  = yPercent + '%';
+    }
+
+    // ─────────────────────────────────────────────
+    // Highlight cuadrante activo
+    // ─────────────────────────────────────────────
+    const quadrantIds = ['q-optimal', 'q-viable', 'q-risk', 'q-blocked'];
+
+    function highlightQuadrant(quadrant) {
+      const activeId = quadrantInfo[quadrant].quadrantId;
+      quadrantIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.toggle('active', id === activeId);
+        }
+      });
+    }
+
+    // ─────────────────────────────────────────────
+    // Actualizar estado label
+    // ─────────────────────────────────────────────
+    function updateStatus(info) {
+      const { colorScheme, label, positioning } = info;
+      document.getElementById('status-container').innerHTML = `
+        <div class="flex items-center gap-2">
+          <div class="w-3 h-3 rounded-full flex-shrink-0" style="background-color:${colorScheme.dot}"></div>
+          <span class="text-sm font-bold" style="color:${colorScheme.dot}">${label}</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1.5">${positioning}</p>
+      `;
+    }
+
+    // ─────────────────────────────────────────────
+    // Renderizar feedback (FIX #6 — recomendaciones como objetos, no parsing frágil)
+    // ─────────────────────────────────────────────
+    function renderFeedback(info, quadrant) {
+      const { colorScheme, icon, analysis, reason, rationale, symptoms, recommendations } = info;
+
+      const rationaleHTML = rationale.map(item => `
+        <li class="text-sm text-slate-700 flex items-start gap-2">
+          <span class="text-slate-400 mt-0.5 flex-shrink-0">•</span>
+          <span>${item}</span>
+        </li>`).join('');
+
+      const symptomsHTML = symptoms.map(s => `
+        <li class="text-sm text-slate-700 flex items-start gap-2">
+          <span class="text-slate-400 mt-0.5 flex-shrink-0">▸</span>
+          <span>${s}</span>
+        </li>`).join('');
+
+      const recsHTML = recommendations.map(rec => `
+        <li class="text-sm text-slate-700 flex items-start gap-2">
+          <span class="rec-badge ${colorScheme.badge}">${rec.badge}</span>
+          <span>${rec.text}</span>
+        </li>`).join('');
+
+      document.getElementById('feedback-container').innerHTML = `
+        <div class="feedback-card bg-gradient-to-br ${colorScheme.bg} rounded-xl border-2 ${colorScheme.border} p-6">
+          <div class="flex items-start gap-4">
+            <div class="text-4xl flex-shrink-0">${icon}</div>
+            <div class="flex-1 min-w-0">
+              <h3 class="font-bold ${colorScheme.text} mb-4 label-font text-base">${analysis}</h3>
+
+              <p class="text-sm font-semibold ${colorScheme.text} mb-2 label-font">${reason}</p>
+              <ul class="space-y-1 mb-5">${rationaleHTML}</ul>
+
+              <p class="text-sm font-semibold ${colorScheme.text} mb-2 label-font">Los síntomas que vería:</p>
+              <ul class="space-y-1 mb-5">${symptomsHTML}</ul>
+
+              <p class="text-sm font-semibold ${colorScheme.text} mb-2 label-font">Recomendaciones del simulador:</p>
+              <ul class="space-y-2">${recsHTML}</ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ─────────────────────────────────────────────
+    // Actualizar toda la UI
+    // ─────────────────────────────────────────────
+    function updateUI() {
+      const { technical_viability: tech, social_acceptance: social } = config;
+
+      document.getElementById('tech-value').textContent   = tech;
+      document.getElementById('social-value').textContent = social;
+
+      updateMarker(tech, social);
+
+      const quadrant = getQuadrant(tech, social);
+      const info = quadrantInfo[quadrant];
+
+      highlightQuadrant(quadrant);
+      updateStatus(info);
+      renderFeedback(info, quadrant);
+    }
+
+    // ─────────────────────────────────────────────
+    // Event listeners
+    // ─────────────────────────────────────────────
+    document.getElementById('tech-slider').addEventListener('input', e => {
+      config.technical_viability = parseInt(e.target.value, 10);
+      updateUI();
+    });
+
+    document.getElementById('social-slider').addEventListener('input', e => {
+      config.social_acceptance = parseInt(e.target.value, 10);
+      updateUI();
+    });
+
+    // FIX #5 — Reset reasigna el objeto completo
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      config = { ...INITIAL_STATE };
+      document.getElementById('tech-slider').value   = config.technical_viability;
+      document.getElementById('social-slider').value = config.social_acceptance;
+      updateUI();
+    });
+
+    // ─────────────────────────────────────────────
+    // Inicialización
+    // ─────────────────────────────────────────────
+    updateUI();
+  </script>
+</body>
+</html>
