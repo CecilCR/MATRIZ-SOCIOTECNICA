@@ -147,6 +147,14 @@
       to   { opacity: 1; transform: translateY(0); }
     }
 
+    /* ── Badge de nivel pedagógico ── */
+    [id$="-level-badge"] {
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+    [id$="-level-range"] {
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
     /* ── Badge de recomendación ── */
     .rec-badge {
       display: inline-block;
@@ -222,26 +230,50 @@
             </h2>
 
             <!-- Slider Técnico -->
-            <div class="mb-8">
-              <div class="flex justify-between items-center mb-3">
+            <div class="mb-7">
+              <div class="flex justify-between items-center mb-2">
                 <label class="text-sm font-semibold text-slate-700">Viabilidad Técnica</label>
-                <span id="tech-value" class="text-xl font-bold text-indigo-600 tabular-nums w-12 text-right">50</span>
+                <span id="tech-value" class="text-xl font-bold text-indigo-600 tabular-nums w-12 text-right">0</span>
               </div>
-              <input type="range" id="tech-slider" min="0" max="100" value="50">
-              <div class="flex justify-between text-xs text-slate-400 mt-1">
-                <span>Baja (0)</span><span>Alta (100)</span>
+              <input type="range" id="tech-slider" min="0" max="100" value="0">
+              <div class="flex justify-between text-xs text-slate-400 mt-1 mb-3">
+                <span>0 — Inexistente</span><span>100 — Avanzada</span>
+              </div>
+              <!-- Badge pedagógico técnico -->
+              <div id="tech-level-badge" class="rounded-xl px-4 py-3 border-2 transition-all duration-300" style="border-color:#ef4444; background:#fee2e2;">
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-widest text-slate-400 label-font">Nivel</span>
+                    <span id="tech-level-name" class="text-sm font-bold label-font" style="color:#7f1d1d;">Inexistente</span>
+                  </div>
+                  <span id="tech-level-range" class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:#fca5a5; color:#7f1d1d;">0 – 20</span>
+                </div>
+                <p class="text-xs font-semibold mb-1" style="color:#64748b;">¿Qué implica para su propuesta?</p>
+                <p id="tech-level-desc" class="text-xs leading-relaxed" style="color:#1e293b;">Sin sistemas funcionales; procesos completamente manuales o rotos.</p>
               </div>
             </div>
 
             <!-- Slider Social -->
-            <div class="mb-8">
-              <div class="flex justify-between items-center mb-3">
+            <div class="mb-7">
+              <div class="flex justify-between items-center mb-2">
                 <label class="text-sm font-semibold text-slate-700">Aceptación Social</label>
-                <span id="social-value" class="text-xl font-bold text-purple-600 tabular-nums w-12 text-right">50</span>
+                <span id="social-value" class="text-xl font-bold text-purple-600 tabular-nums w-12 text-right">0</span>
               </div>
-              <input type="range" id="social-slider" min="0" max="100" value="50">
-              <div class="flex justify-between text-xs text-slate-400 mt-1">
-                <span>Baja (0)</span><span>Alta (100)</span>
+              <input type="range" id="social-slider" min="0" max="100" value="0">
+              <div class="flex justify-between text-xs text-slate-400 mt-1 mb-3">
+                <span>0 — Desvinculación</span><span>100 — Apropiación</span>
+              </div>
+              <!-- Badge pedagógico social -->
+              <div id="social-level-badge" class="rounded-xl px-4 py-3 border-2 transition-all duration-300" style="border-color:#ef4444; background:#fee2e2;">
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-widest text-slate-400 label-font">Nivel</span>
+                    <span id="social-level-name" class="text-sm font-bold label-font" style="color:#7f1d1d;">Desvinculación</span>
+                  </div>
+                  <span id="social-level-range" class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:#fca5a5; color:#7f1d1d;">0 – 20</span>
+                </div>
+                <p class="text-xs font-semibold mb-1" style="color:#64748b;">¿Qué implica para su propuesta?</p>
+                <p id="social-level-desc" class="text-xs leading-relaxed" style="color:#1e293b;">Desconfianza generalizada; personas desconectadas del propósito organizacional.</p>
               </div>
             </div>
 
@@ -364,7 +396,7 @@
     // ─────────────────────────────────────────────
     // FIX #4 — UNA sola fuente de verdad para el estado inicial
     // ─────────────────────────────────────────────
-    const INITIAL_STATE = { technical_viability: 50, social_acceptance: 50 };
+    const INITIAL_STATE = { technical_viability: 0, social_acceptance: 0 };
 
     let config = { ...INITIAL_STATE };
 
@@ -551,6 +583,111 @@
     }
 
     // ─────────────────────────────────────────────
+    // Niveles con descriptores orientados a evaluar
+    // la viabilidad de la PROPUESTA del estudiante
+    // ─────────────────────────────────────────────
+    const techLevels = [
+      {
+        max: 20,
+        name: 'Inexistente',
+        desc: 'La infraestructura actual no puede sostener ninguna propuesta de cambio. Cualquier solución requiere primero construir capacidad técnica desde cero antes de implementarse.',
+        colors: { bg: '#fee2e2', border: '#ef4444', text: '#7f1d1d', badge: '#fca5a5' }
+      },
+      {
+        max: 40,
+        name: 'Insuficiente',
+        desc: 'La propuesta enfrenta obstáculos técnicos serios. Para ser viable, debe contemplar inversión en infraestructura o rediseñarse para operar con recursos muy limitados.',
+        colors: { bg: '#ffedd5', border: '#f97316', text: '#7c2d12', badge: '#fdba74' }
+      },
+      {
+        max: 60,
+        name: 'Parcial',
+        desc: 'La propuesta puede implementarse de forma acotada, pero no en su totalidad. Se recomienda una estrategia por fases que avance conforme mejore la capacidad técnica.',
+        colors: { bg: '#fef9c3', border: '#eab308', text: '#713f12', badge: '#fde047' }
+      },
+      {
+        max: 80,
+        name: 'Adecuada',
+        desc: 'La propuesta es técnicamente viable. La organización cuenta con los recursos necesarios para implementarla, con ajustes menores en algunos procesos de soporte.',
+        colors: { bg: '#dcfce7', border: '#22c55e', text: '#14532d', badge: '#86efac' }
+      },
+      {
+        max: 100,
+        name: 'Avanzada',
+        desc: 'La propuesta encuentra condiciones técnicas óptimas. La organización está en capacidad de implementarla, escalarla y sostenerla sin restricciones de infraestructura.',
+        colors: { bg: '#d1fae5', border: '#10b981', text: '#064e3b', badge: '#6ee7b7' }
+      }
+    ];
+
+    const socialLevels = [
+      {
+        max: 20,
+        name: 'Desvinculación',
+        desc: 'La propuesta no encontrará adhesión. Sin intervención previa en el clima organizacional, cualquier iniciativa de cambio será ignorada o rechazada activamente.',
+        colors: { bg: '#fee2e2', border: '#ef4444', text: '#7f1d1d', badge: '#fca5a5' }
+      },
+      {
+        max: 40,
+        name: 'Resistencia',
+        desc: 'La propuesta enfrentará oposición significativa. Su implementación requiere una estrategia de gestión del cambio robusta antes de cualquier acción operativa.',
+        colors: { bg: '#ffedd5', border: '#f97316', text: '#7c2d12', badge: '#fdba74' }
+      },
+      {
+        max: 60,
+        name: 'Ambivalencia',
+        desc: 'La propuesta puede avanzar, pero con resultados desiguales. Es clave identificar quiénes la respaldan y construir desde ellos para ampliar gradualmente el compromiso.',
+        colors: { bg: '#fef9c3', border: '#eab308', text: '#713f12', badge: '#fde047' }
+      },
+      {
+        max: 80,
+        name: 'Receptividad',
+        desc: 'La propuesta cuenta con condiciones sociales favorables. Los equipos están dispuestos a adoptarla si se gestiona con claridad, participación y comunicación efectiva.',
+        colors: { bg: '#dcfce7', border: '#22c55e', text: '#14532d', badge: '#86efac' }
+      },
+      {
+        max: 100,
+        name: 'Apropiación',
+        desc: 'La propuesta encontrará respaldo activo. Los equipos no solo la aceptarán sino que contribuirán a mejorarla, acelerando su implementación y sostenibilidad.',
+        colors: { bg: '#d1fae5', border: '#10b981', text: '#064e3b', badge: '#6ee7b7' }
+      }
+    ];
+
+    // Rangos de nivel para mostrar en el badge
+    const levelRanges = ['0 – 20', '21 – 40', '41 – 60', '61 – 80', '81 – 100'];
+
+    function getLevel(value, levels) {
+      return levels.find(l => value <= l.max) || levels[levels.length - 1];
+    }
+
+    function getLevelIndex(value, levels) {
+      return levels.findIndex(l => value <= l.max);
+    }
+
+    function updateLevelBadge(badgeId, nameId, descId, value, levels) {
+      const idx   = getLevelIndex(value, levels);
+      const level = levels[idx] || levels[levels.length - 1];
+      const rangeId = badgeId.replace('-badge', '-range');
+
+      const badge = document.getElementById(badgeId);
+      const name  = document.getElementById(nameId);
+      const desc  = document.getElementById(descId);
+      const range = document.getElementById(rangeId);
+      if (!badge || !name || !desc) return;
+
+      badge.style.backgroundColor = level.colors.bg;
+      badge.style.borderColor     = level.colors.border;
+      name.style.color            = level.colors.text;
+      name.textContent            = level.name;
+      desc.textContent            = level.desc;
+      desc.style.color            = '#1e293b';
+      if (range) {
+        range.textContent         = levelRanges[idx] ?? levelRanges[levelRanges.length - 1];
+        range.style.background    = level.colors.badge;
+        range.style.color         = level.colors.text;
+      }
+    }
+
+    // ─────────────────────────────────────────────
     // Actualizar estado label
     // ─────────────────────────────────────────────
     function updateStatus(info) {
@@ -617,6 +754,10 @@
 
       document.getElementById('tech-value').textContent   = tech;
       document.getElementById('social-value').textContent = social;
+
+      // Actualizar etiquetas de nivel pedagógico
+      updateLevelBadge('tech-level-badge',   'tech-level-name',   'tech-level-desc',   tech,   techLevels);
+      updateLevelBadge('social-level-badge', 'social-level-name', 'social-level-desc', social, socialLevels);
 
       updateMarker(tech, social);
 
