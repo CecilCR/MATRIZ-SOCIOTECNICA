@@ -195,6 +195,16 @@
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+
+    /* ── Estilos de impresión ── */
+    @media print {
+      body { background: white !important; }
+      #panel-individual, .tab-btn, #peer-submit-btn { display: none !important; }
+      #panel-pares { display: block !important; }
+      #peer-summary { display: block !important; }
+      .no-print { display: none !important; }
+      #peer-summary-card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+    }
   </style>
 </head>
 <body>
@@ -215,7 +225,28 @@
         <p class="text-slate-500 max-w-2xl mx-auto text-sm">Evalúe el impacto de su propuesta en ambos subsistemas organizacionales.</p>
       </div>
 
-      <!-- Main card -->
+      <!-- Pestañas de modo -->
+      <div class="flex gap-2 mb-5">
+        <button id="tab-individual" onclick="switchTab('individual')"
+          class="tab-btn flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm label-font transition-all duration-200 bg-indigo-600 text-white shadow-md">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+          </svg>
+          Análisis Individual
+        </button>
+        <button id="tab-pares" onclick="switchTab('pares')"
+          class="tab-btn flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm label-font transition-all duration-200 bg-white text-slate-500 border-2 border-slate-200 hover:border-purple-300 hover:text-purple-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          Evaluación por Pares
+        </button>
+      </div>
+
+      <!-- PANEL INDIVIDUAL -->
+      <div id="panel-individual">
       <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
         <div class="grid lg:grid-cols-2 gap-0">
 
@@ -228,6 +259,19 @@
               </svg>
               Parámetros de Evaluación
             </h2>
+
+            <!-- Instrucción de vinculación con evidencias -->
+            <div class="flex items-start gap-2 bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-2.5 mb-6">
+              <span class="text-indigo-500 flex-shrink-0 mt-0.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </span>
+              <p class="text-xs text-indigo-700 leading-relaxed">
+                <span class="font-bold">Instrucción:</span> Cada valor asignado debe respaldarse con al menos una evidencia específica del caso analizado.
+              </p>
+            </div>
 
             <!-- Slider Técnico -->
             <div class="mb-7">
@@ -388,6 +432,150 @@
 
       <!-- Feedback card -->
       <div id="feedback-container" class="mt-8"></div>
+
+      </div><!-- /panel-individual -->
+
+      <!-- ══════════════════════════════════════════ -->
+      <!-- PANEL EVALUACIÓN POR PARES                -->
+      <!-- ══════════════════════════════════════════ -->
+      <div id="panel-pares" class="hidden">
+
+        <!-- Instrucción del modo -->
+        <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-5 mb-6">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 bg-purple-600 rounded-lg flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="font-bold text-purple-800 label-font mb-1">Modo Evaluación por Pares</h3>
+              <p class="text-sm text-purple-700">Su equipo evaluará la propuesta de otro equipo. Posicione los sliders según la evidencia del caso analizado, escriba la justificación de cada valor asignado y seleccione la recomendación más pertinente. La evaluación solo se puede registrar cuando todos los campos están completos.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Identificación -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 mb-6">
+          <h3 class="text-base font-bold text-slate-800 label-font mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+            </svg>
+            Identificación
+          </h3>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase tracking-wider label-font block mb-1">Equipo evaluador</label>
+              <input id="peer-evaluator" type="text" placeholder="Nombre del equipo que evalúa"
+                class="w-full border-2 border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-purple-400 transition-colors">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-500 uppercase tracking-wider label-font block mb-1">Equipo evaluado</label>
+              <input id="peer-evaluated" type="text" placeholder="Nombre del equipo evaluado"
+                class="w-full border-2 border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-purple-400 transition-colors">
+            </div>
+          </div>
+        </div>
+
+        <!-- Evaluación dimensión técnica -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 mb-6">
+          <h3 class="text-base font-bold text-slate-800 label-font mb-4 flex items-center gap-2">
+            <span class="w-6 h-6 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+            Viabilidad Técnica de la propuesta evaluada
+          </h3>
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-sm font-semibold text-slate-700">Valor asignado</span>
+            <span id="peer-tech-value" class="text-xl font-bold text-indigo-600 tabular-nums">0</span>
+          </div>
+          <input type="range" id="peer-tech-slider" min="0" max="100" value="0"
+            oninput="updatePeerTech(this.value)">
+          <div class="flex justify-between text-xs text-slate-400 mt-1 mb-3">
+            <span>0 — Inexistente</span><span>100 — Avanzada</span>
+          </div>
+          <div id="peer-tech-badge" class="rounded-xl px-4 py-3 border-2 mb-4 transition-all duration-300" style="border-color:#ef4444; background:#fee2e2;">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-widest text-slate-400 label-font">Nivel</span>
+                <span id="peer-tech-level-name" class="text-sm font-bold label-font" style="color:#7f1d1d;">Inexistente</span>
+              </div>
+              <span id="peer-tech-level-range" class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:#fca5a5; color:#7f1d1d;">0 – 20</span>
+            </div>
+            <p class="text-xs font-semibold mb-1 text-slate-500">¿Qué implica para la propuesta evaluada?</p>
+            <p id="peer-tech-level-desc" class="text-xs leading-relaxed text-slate-800"></p>
+          </div>
+          <label class="text-xs font-bold text-slate-500 uppercase tracking-wider label-font block mb-2">
+            Justificación <span class="text-red-500">*</span>
+          </label>
+          <textarea id="peer-tech-justification" rows="3"
+            placeholder="Indique la evidencia específica del caso que respalda el valor asignado..."
+            oninput="checkPeerFormReady()"
+            class="w-full border-2 border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-indigo-400 transition-colors resize-none"></textarea>
+        </div>
+
+        <!-- Evaluación dimensión social -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 mb-6">
+          <h3 class="text-base font-bold text-slate-800 label-font mb-4 flex items-center gap-2">
+            <span class="w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+            Aceptación Social de la propuesta evaluada
+          </h3>
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-sm font-semibold text-slate-700">Valor asignado</span>
+            <span id="peer-social-value" class="text-xl font-bold text-purple-600 tabular-nums">0</span>
+          </div>
+          <input type="range" id="peer-social-slider" min="0" max="100" value="0"
+            oninput="updatePeerSocial(this.value)">
+          <div class="flex justify-between text-xs text-slate-400 mt-1 mb-3">
+            <span>0 — Desvinculación</span><span>100 — Apropiación</span>
+          </div>
+          <div id="peer-social-badge" class="rounded-xl px-4 py-3 border-2 mb-4 transition-all duration-300" style="border-color:#ef4444; background:#fee2e2;">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-widest text-slate-400 label-font">Nivel</span>
+                <span id="peer-social-level-name" class="text-sm font-bold label-font" style="color:#7f1d1d;">Desvinculación</span>
+              </div>
+              <span id="peer-social-level-range" class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:#fca5a5; color:#7f1d1d;">0 – 20</span>
+            </div>
+            <p class="text-xs font-semibold mb-1 text-slate-500">¿Qué implica para la propuesta evaluada?</p>
+            <p id="peer-social-level-desc" class="text-xs leading-relaxed text-slate-800"></p>
+          </div>
+          <label class="text-xs font-bold text-slate-500 uppercase tracking-wider label-font block mb-2">
+            Justificación <span class="text-red-500">*</span>
+          </label>
+          <textarea id="peer-social-justification" rows="3"
+            placeholder="Indique la evidencia específica del caso que respalda el valor asignado..."
+            oninput="checkPeerFormReady()"
+            class="w-full border-2 border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-purple-400 transition-colors resize-none"></textarea>
+        </div>
+
+        <!-- Recomendación elegida -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 mb-6">
+          <h3 class="text-base font-bold text-slate-800 label-font mb-2 flex items-center gap-2">
+            <span class="w-6 h-6 bg-green-100 text-green-700 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+            Recomendación prioritaria para la propuesta evaluada
+          </h3>
+          <p class="text-xs text-slate-500 mb-4">Seleccione la recomendación que su equipo considera más urgente para que la propuesta evaluada avance hacia un cuadrante superior.</p>
+          <div id="peer-recommendations" class="space-y-2"></div>
+          <div id="peer-rec-other-wrap" class="mt-3 hidden">
+            <label class="text-xs font-bold text-slate-500 uppercase tracking-wider label-font block mb-1">Fundamente su elección <span class="text-red-500">*</span></label>
+            <textarea id="peer-rec-other" rows="2"
+              placeholder="¿Por qué esta recomendación es prioritaria para la propuesta evaluada?"
+              oninput="checkPeerFormReady()"
+              class="w-full border-2 border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-green-400 transition-colors resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Botón registrar -->
+        <button id="peer-submit-btn" disabled
+          onclick="submitPeerEvaluation()"
+          class="w-full py-3.5 rounded-xl font-bold text-sm label-font transition-all duration-200 bg-slate-200 text-slate-400 cursor-not-allowed">
+          Completar todos los campos para registrar la evaluación
+        </button>
+
+        <!-- Resumen imprimible -->
+        <div id="peer-summary" class="hidden mt-8"></div>
+
+      </div><!-- /panel-pares -->
 
     </div>
   </div>
@@ -614,7 +802,7 @@
       {
         max: 100,
         name: 'Avanzada',
-        desc: 'La propuesta encuentra condiciones técnicas óptimas. La organización está en capacidad de implementarla, escalarla y sostenerla sin restricciones de infraestructura.',
+        desc: 'La propuesta encuentra condiciones técnicas óptimas. Su implementación no solo es viable sino que puede generar ventaja operativa sostenida: mayor velocidad de respuesta, reducción de costos y capacidad de escalar resultados a otras áreas de la organización.',
         colors: { bg: '#d1fae5', border: '#10b981', text: '#064e3b', badge: '#6ee7b7' }
       }
     ];
@@ -647,7 +835,7 @@
       {
         max: 100,
         name: 'Apropiación',
-        desc: 'La propuesta encontrará respaldo activo. Los equipos no solo la aceptarán sino que contribuirán a mejorarla, acelerando su implementación y sostenibilidad.',
+        desc: 'La propuesta encontrará respaldo activo. Los equipos no solo la adoptarán sino que la mejorarán desde adentro, generando un capital social que fortalece la cohesión organizacional y la capacidad colectiva de enfrentar futuros desafíos.',
         colors: { bg: '#d1fae5', border: '#10b981', text: '#064e3b', badge: '#6ee7b7' }
       }
     ];
@@ -794,6 +982,230 @@
     // Inicialización
     // ─────────────────────────────────────────────
     updateUI();
+
+    // ═════════════════════════════════════════════
+    // PESTAÑAS
+    // ═════════════════════════════════════════════
+    function switchTab(tab) {
+      const isIndividual = tab === 'individual';
+
+      document.getElementById('panel-individual').classList.toggle('hidden', !isIndividual);
+      document.getElementById('panel-pares').classList.toggle('hidden', isIndividual);
+
+      const btnInd  = document.getElementById('tab-individual');
+      const btnPar  = document.getElementById('tab-pares');
+
+      if (isIndividual) {
+        btnInd.className = 'tab-btn flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm label-font transition-all duration-200 bg-indigo-600 text-white shadow-md';
+        btnPar.className = 'tab-btn flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm label-font transition-all duration-200 bg-white text-slate-500 border-2 border-slate-200 hover:border-purple-300 hover:text-purple-600';
+      } else {
+        btnPar.className = 'tab-btn flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm label-font transition-all duration-200 bg-purple-600 text-white shadow-md';
+        btnInd.className = 'tab-btn flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm label-font transition-all duration-200 bg-white text-slate-500 border-2 border-slate-200 hover:border-indigo-300 hover:text-indigo-600';
+        initPeerPanel();
+      }
+    }
+
+    // ═════════════════════════════════════════════
+    // EVALUACIÓN POR PARES
+    // ═════════════════════════════════════════════
+    let peerState = { tech: 0, social: 0, recIndex: null };
+    let peerInitialized = false;
+
+    function initPeerPanel() {
+      if (peerInitialized) return;
+      peerInitialized = true;
+      updatePeerTech(0);
+      updatePeerSocial(0);
+    }
+
+    function updatePeerTech(val) {
+      peerState.tech = parseInt(val, 10);
+      document.getElementById('peer-tech-value').textContent = peerState.tech;
+      updateLevelBadge('peer-tech-badge', 'peer-tech-level-name', 'peer-tech-level-desc', peerState.tech, techLevels);
+      updatePeerRecommendations();
+      checkPeerFormReady();
+    }
+
+    function updatePeerSocial(val) {
+      peerState.social = parseInt(val, 10);
+      document.getElementById('peer-social-value').textContent = peerState.social;
+      updateLevelBadge('peer-social-badge', 'peer-social-level-name', 'peer-social-level-desc', peerState.social, socialLevels);
+      updatePeerRecommendations();
+      checkPeerFormReady();
+    }
+
+    function updatePeerRecommendations() {
+      const quadrant = getQuadrant(peerState.tech, peerState.social);
+      const recs = quadrantInfo[quadrant].recommendations;
+      const scheme = quadrantInfo[quadrant].colorScheme;
+      const container = document.getElementById('peer-recommendations');
+      peerState.recIndex = null;
+
+      container.innerHTML = recs.map((rec, i) => `
+        <label class="flex items-start gap-3 p-3 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-purple-300 transition-colors peer-rec-option" data-idx="${i}">
+          <input type="radio" name="peer-rec" value="${i}" onchange="selectPeerRec(${i})"
+            class="mt-0.5 accent-purple-600 flex-shrink-0">
+          <div>
+            <span class="inline-block text-xs font-bold px-2 py-0.5 rounded mr-1 ${scheme.badge}">${rec.badge}</span>
+            <span class="text-sm text-slate-700">${rec.text}</span>
+          </div>
+        </label>
+      `).join('');
+
+      document.getElementById('peer-rec-other-wrap').classList.add('hidden');
+      checkPeerFormReady();
+    }
+
+    function selectPeerRec(idx) {
+      peerState.recIndex = idx;
+      document.getElementById('peer-rec-other-wrap').classList.remove('hidden');
+      checkPeerFormReady();
+    }
+
+    function checkPeerFormReady() {
+      const evaluator   = document.getElementById('peer-evaluator').value.trim();
+      const evaluated   = document.getElementById('peer-evaluated').value.trim();
+      const techJust    = document.getElementById('peer-tech-justification').value.trim();
+      const socialJust  = document.getElementById('peer-social-justification').value.trim();
+      const recOther    = document.getElementById('peer-rec-other').value.trim();
+      const recChosen   = peerState.recIndex !== null;
+
+      const ready = evaluator && evaluated && techJust && socialJust && recChosen && recOther;
+      const btn = document.getElementById('peer-submit-btn');
+
+      if (ready) {
+        btn.disabled = false;
+        btn.className = 'w-full py-3.5 rounded-xl font-bold text-sm label-font transition-all duration-200 bg-purple-600 hover:bg-purple-700 active:bg-purple-800 text-white shadow-md cursor-pointer';
+        btn.textContent = 'Registrar evaluación';
+      } else {
+        btn.disabled = true;
+        btn.className = 'w-full py-3.5 rounded-xl font-bold text-sm label-font transition-all duration-200 bg-slate-200 text-slate-400 cursor-not-allowed';
+        btn.textContent = 'Completar todos los campos para registrar la evaluación';
+      }
+    }
+
+    function submitPeerEvaluation() {
+      const evaluator  = document.getElementById('peer-evaluator').value.trim();
+      const evaluated  = document.getElementById('peer-evaluated').value.trim();
+      const techJust   = document.getElementById('peer-tech-justification').value.trim();
+      const socialJust = document.getElementById('peer-social-justification').value.trim();
+      const recOther   = document.getElementById('peer-rec-other').value.trim();
+
+      const quadrant   = getQuadrant(peerState.tech, peerState.social);
+      const info       = quadrantInfo[quadrant];
+      const techLevel  = techLevels[getLevelIndex(peerState.tech, techLevels)];
+      const socialLevel= socialLevels[getLevelIndex(peerState.social, socialLevels)];
+      const chosenRec  = info.recommendations[peerState.recIndex];
+      const scheme     = info.colorScheme;
+      const now        = new Date().toLocaleDateString('es-PE', { day: '2-digit', month: 'long', year: 'numeric' });
+
+      const summaryHTML = `
+        <div id="peer-summary-card" class="bg-white rounded-2xl shadow-xl overflow-hidden border-2 ${scheme.border}">
+
+          <!-- Encabezado -->
+          <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs text-indigo-200 font-semibold uppercase tracking-wider label-font">Evaluación Formativa por Pares</p>
+                <h2 class="text-lg font-bold text-white label-font mt-0.5">Simulador de Trade-Offs Sociotécnicos</h2>
+              </div>
+              <span class="text-xs text-indigo-200">${now}</span>
+            </div>
+            <div class="mt-3 grid grid-cols-2 gap-3">
+              <div class="bg-white/10 rounded-lg px-3 py-2">
+                <p class="text-xs text-indigo-200">Equipo evaluador</p>
+                <p class="text-sm font-bold text-white">${evaluator}</p>
+              </div>
+              <div class="bg-white/10 rounded-lg px-3 py-2">
+                <p class="text-xs text-indigo-200">Propuesta evaluada</p>
+                <p class="text-sm font-bold text-white">${evaluated}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-6 space-y-5">
+
+            <!-- Resultado en la matriz -->
+            <div>
+              <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider label-font mb-3">Posición en la Matriz</h3>
+              <div class="bg-gradient-to-br ${scheme.bg} rounded-xl border-2 ${scheme.border} p-4 flex items-center gap-4">
+                <span class="text-4xl">${info.icon}</span>
+                <div>
+                  <p class="font-bold ${scheme.text} label-font">${info.label}</p>
+                  <p class="text-xs text-slate-600 mt-0.5">Viabilidad Técnica: <strong>${peerState.tech}</strong> &nbsp;|&nbsp; Aceptación Social: <strong>${peerState.social}</strong></p>
+                  <p class="text-xs text-slate-500 mt-0.5">${info.positioning}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Justificaciones -->
+            <div>
+              <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider label-font mb-3">Justificaciones con Evidencia</h3>
+              <div class="space-y-3">
+                <div class="bg-indigo-50 rounded-xl p-4 border border-indigo-200">
+                  <div class="flex items-center gap-2 mb-2">
+                    <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider label-font">Viabilidad Técnica</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full font-bold" style="background:${techLevel.colors.badge}; color:${techLevel.colors.text}">${techLevel.name} — ${peerState.tech}</span>
+                  </div>
+                  <p class="text-sm text-slate-700 leading-relaxed">${techJust}</p>
+                </div>
+                <div class="bg-purple-50 rounded-xl p-4 border border-purple-200">
+                  <div class="flex items-center gap-2 mb-2">
+                    <span class="text-xs font-bold text-purple-600 uppercase tracking-wider label-font">Aceptación Social</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full font-bold" style="background:${socialLevel.colors.badge}; color:${socialLevel.colors.text}">${socialLevel.name} — ${peerState.social}</span>
+                  </div>
+                  <p class="text-sm text-slate-700 leading-relaxed">${socialJust}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recomendación elegida -->
+            <div>
+              <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider label-font mb-3">Recomendación Prioritaria</h3>
+              <div class="bg-green-50 rounded-xl p-4 border border-green-200">
+                <div class="flex items-start gap-2 mb-2">
+                  <span class="text-lg">${chosenRec.badge}</span>
+                  <p class="text-sm font-semibold text-slate-800">${chosenRec.text}</p>
+                </div>
+                <p class="text-xs font-semibold text-slate-500 mb-1 label-font">Fundamentación del equipo evaluador:</p>
+                <p class="text-sm text-slate-700 leading-relaxed">${recOther}</p>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Footer imprimible -->
+          <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+            <p class="text-xs text-slate-400">Curso: Gestión de las relaciones en las organizaciones</p>
+            <button onclick="window.print()"
+              class="flex items-center gap-2 px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition-colors label-font">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+              </svg>
+              Imprimir evaluación
+            </button>
+          </div>
+        </div>
+      `;
+
+      const summaryEl = document.getElementById('peer-summary');
+      summaryEl.innerHTML = summaryHTML;
+      summaryEl.classList.remove('hidden');
+
+      // Bloquear formulario tras registro
+      document.getElementById('peer-submit-btn').disabled = true;
+      document.getElementById('peer-submit-btn').textContent = '✓ Evaluación registrada';
+      document.getElementById('peer-submit-btn').className =
+        'w-full py-3.5 rounded-xl font-bold text-sm label-font bg-green-500 text-white cursor-default mb-6';
+
+      // Scroll al resumen
+      summaryEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Inicializar listeners del modo par
+    document.getElementById('peer-evaluator').addEventListener('input', checkPeerFormReady);
+    document.getElementById('peer-evaluated').addEventListener('input', checkPeerFormReady);
   </script>
 </body>
 </html>
